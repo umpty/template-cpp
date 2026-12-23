@@ -1,6 +1,7 @@
 .clang-format
 .clang-tidy
 .editorconfig
+.gitattributes
 .github/dependabot.yml
 .github/managed
 .github/workflows/ci.yml
