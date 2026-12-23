@@ -1,0 +1,12 @@
+.clang-format
+.clang-tidy
+.editorconfig
+.github/dependabot.yml
+.github/managed
+.github/workflows/ci.yml
+.github/workflows/release.yml
+CMakePresets.json
+CONTRIBUTING.md
+LICENSE
+Makefile
+cmake/coverage.cmake

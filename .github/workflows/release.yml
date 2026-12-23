@@ -1,0 +1,85 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: umpty/.github/.github/workflows/cpp.yml@main
+  release:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          cmake -S . -B "$RUNNER_TEMP/version" -D BUILD_TESTING=OFF
+          test "v$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' "$RUNNER_TEMP/version/CMakeCache.txt")" = "$GITHUB_REF_NAME"
+      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+  build:
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            preset: release
+            cxx: clang++-22
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            preset: release
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            preset: release-msvc
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      PRESET: ${{ matrix.preset }}
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cmake --preset "$PRESET"
+      - run: cmake --build --preset "$PRESET"
+      - run: ctest --preset "$PRESET"
+      - id: package
+        run: |
+          name="${GITHUB_REPOSITORY#*/}"
+          dir="$name-$GITHUB_REF_NAME-$TARGET"
+          cmake --install "build/$PRESET" --config Release --prefix "$dir" --strip
+          cp README.md LICENSE "$dir"
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z a "$dir.zip" "$dir"
+            echo "archive=$dir.zip" >> "$GITHUB_OUTPUT"
+          else
+            tar -czf "$dir.tar.gz" "$dir"
+            echo "archive=$dir.tar.gz" >> "$GITHUB_OUTPUT"
+          fi
+      - if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ steps.package.outputs.archive }}
+      - run: gh release upload "$GITHUB_REF_NAME" "$ARCHIVE" --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: ${{ steps.package.outputs.archive }}

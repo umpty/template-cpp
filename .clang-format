@@ -1,0 +1,7 @@
+BasedOnStyle: LLVM
+AllowShortFunctionsOnASingleLine: Empty
+ColumnLimit: 100
+InsertBraces: true
+InsertNewlineAtEOF: true
+PointerAlignment: Left
+QualifierAlignment: Left

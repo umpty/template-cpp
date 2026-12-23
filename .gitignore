@@ -1,0 +1,4 @@
+build/
+CMakeUserPresets.json
+.env
+.DS_Store
