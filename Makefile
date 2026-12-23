@@ -84,14 +84,18 @@ ifneq ($(system),Windows)
 endif
 
 test-thread:
+ifneq ($(system),Windows)
 	cmake --preset thread
 	cmake --build --preset thread
 	ctest --preset thread
+endif
 
 test-realtime:
+ifneq ($(system),Windows)
 	cmake --preset realtime
 	cmake --build --preset realtime
 	ctest --preset realtime
+endif
 
 fuzz:
 	cmake --preset fuzz
