@@ -19,12 +19,12 @@ option(BUILD_TESTING "Build the tests" ON)
 include(cmake/strict.cmake)
 include(cmake/coverage.cmake)
 
-add_library(template_cpp src/greet.cpp)
-target_include_directories(template_cpp PUBLIC include)
-target_link_libraries(template_cpp PRIVATE strict)
+add_library(template_cpp_core src/greet.cpp)
+target_include_directories(template_cpp_core PUBLIC include)
+target_link_libraries(template_cpp_core PRIVATE strict)
 
 add_executable(template-cpp src/main.cpp)
-target_link_libraries(template-cpp PRIVATE template_cpp strict)
+target_link_libraries(template-cpp PRIVATE template_cpp_core strict)
 install(TARGETS template-cpp)
 
 if(BUILD_TESTING)
