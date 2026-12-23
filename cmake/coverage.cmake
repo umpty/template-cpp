@@ -1,5 +1,5 @@
 function(add_coverage_target)
-  cmake_parse_arguments(PARSE_ARGV 0 coverage "" "FLOOR" "TARGETS;IGNORE")
+  cmake_parse_arguments(PARSE_ARGV 0 coverage "" "" "TARGETS;IGNORE")
   if(NOT CMAKE_CXX_FLAGS MATCHES "-fcoverage-mapping")
     return()
   endif()
@@ -26,7 +26,7 @@ function(add_coverage_target)
     COMMAND
       "${CMAKE_COMMAND}" -D "llvm_cov=${LLVM_COV}" -D "llvm_profdata=${LLVM_PROFDATA}"
       -D "profiles=${PROJECT_BINARY_DIR}/profiles" -D "objects=${objects}"
-      -D "ignore=${PROJECT_BINARY_DIR},${ignore}" -D "floor=${coverage_FLOOR}" -P
+      -D "ignore=${PROJECT_BINARY_DIR},${ignore}" -P
       "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/coverage-report.cmake"
     VERBATIM
   )

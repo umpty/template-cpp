@@ -16,6 +16,11 @@ execute_process(
   COMMAND_ERROR_IS_FATAL ANY
 )
 
+set(floor 90)
+if(DEFINED ENV{COVERAGE})
+  set(floor "$ENV{COVERAGE}")
+endif()
+
 string(JSON lines GET "${summary}" data 0 totals lines percent)
 if(lines LESS floor)
   message(FATAL_ERROR "line coverage is ${lines} percent, the floor is ${floor} percent")

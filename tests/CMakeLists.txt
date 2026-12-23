@@ -22,17 +22,7 @@ add_test(NAME exits_successfully COMMAND template-cpp)
 add_test(NAME prints_greeting COMMAND template-cpp)
 set_tests_properties(prints_greeting PROPERTIES PASS_REGULAR_EXPRESSION "^hello, world\r?\n$")
 
-if(MSVC)
-  cmake_path(GET CMAKE_CXX_COMPILER PARENT_PATH compiler_directory)
-  set_tests_properties(
-    unit exits_successfully prints_greeting
-    PROPERTIES ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${compiler_directory}"
-  )
-endif()
-
-include("${PROJECT_SOURCE_DIR}/cmake/coverage.cmake")
 add_coverage_target(
-  FLOOR 90
-  TARGETS template-cpp template_cpp_tests
+  TARGETS template_cpp template-cpp template_cpp_tests
   IGNORE "${CMAKE_CURRENT_SOURCE_DIR}"
 )

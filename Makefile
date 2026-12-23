@@ -1,4 +1,6 @@
-.PHONY: check setup fmt lint test audit lock
+COVERAGE ?= 90
+
+.PHONY: check setup fmt lint test audit lock build
 
 llvm_version := 22
 llvm_packages := $(foreach package,clang clang-format clang-tidy llvm,$(package)-$(llvm_version)) libclang-rt-$(llvm_version)-dev
@@ -14,10 +16,12 @@ osv_sha256_windows_amd64.exe := aa70d283726977941ff7a0f227601f763b359b68d81f24e8
 
 system := $(if $(filter Windows_NT,$(OS)),Windows,$(shell uname -s))
 sources := $(shell git ls-files --cached --others --exclude-standard '*.cpp' '*.hpp')
-preset := dev
+dev := dev
+release := release
 
 ifeq ($(system),Windows)
-preset := dev-msvc
+dev := dev-msvc
+release := release-msvc
 osv_platform := windows_amd64.exe
 else ifeq ($(system),Darwin)
 export SDKROOT := $(shell xcrun --show-sdk-path)
@@ -51,27 +55,36 @@ lint:
 ifneq ($(system),Windows)
 	$(llvm)/bin/clang-format --dry-run --Werror $(sources)
 endif
-	cmake --preset $(preset)
-	cmake --build --preset $(preset)
+	cmake --preset $(dev)
+	cmake --build --preset $(dev)
 ifneq ($(system),Windows)
-	$(llvm)/bin/run-clang-tidy -clang-tidy-binary $(llvm)/bin/clang-tidy -quiet -p build/$(preset) $(filter %.cpp,$(sources))
+	$(llvm)/bin/run-clang-tidy -clang-tidy-binary $(llvm)/bin/clang-tidy -quiet -p build/$(dev) $(filter %.cpp,$(sources))
 endif
 
 test:
-	cmake --preset $(preset)
-	cmake --build --preset $(preset)
-	cmake -E rm -rf build/$(preset)/profiles
-	ctest --preset $(preset)
+	cmake --preset $(dev)
+	cmake --build --preset $(dev)
+	cmake -E rm -rf build/$(dev)/profiles
+	ctest --preset $(dev)
 ifneq ($(system),Windows)
-	cmake --build --preset $(preset) --target coverage
+	COVERAGE=$(COVERAGE) cmake --build --preset $(dev) --target coverage
 endif
 
 audit: $(osv)
-	cmake --preset $(preset)
-	for repository in build/$(preset)/_deps/*-src/.git; do \
+	cmake --preset $(dev)
+	for repository in build/$(dev)/_deps/*-src/.git; do \
 		printf '{"package":{"name":"%s","commit":"%s"}}\n' "$$(git --git-dir "$$repository" remote get-url origin)" "$$(git --git-dir "$$repository" rev-parse HEAD)"; \
-	done | paste -sd, - | sed 's/.*/{"results":[{"packages":[&]}]}/' > build/$(preset)/osv-scanner.json
-	$(osv) scan source --lockfile osv-scanner:build/$(preset)/osv-scanner.json
+	done | paste -sd, - | sed 's/.*/{"results":[{"packages":[&]}]}/' > build/$(dev)/osv-scanner.json
+	$(osv) scan source --lockfile osv-scanner:build/$(dev)/osv-scanner.json
 
 lock:
 	@true
+
+build:
+	cmake --preset $(release)
+	cmake --build --preset $(release)
+	ctest --preset $(release)
+	cmake -E rm -rf dist
+	cmake --install build/$(release) --config Release --prefix dist --strip
+
+-include project.mk
