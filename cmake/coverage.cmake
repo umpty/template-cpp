@@ -1,10 +1,12 @@
 cmake_minimum_required(VERSION 4.2)
 
 string(REPLACE "," ";-object;" objects "${objects}")
-set(report "${objects}" "-instr-profile=${profiles}/merged.profdata" "-ignore-filename-regex=${ignore}")
+string(REGEX REPLACE "([][+.*()^$?|{}\\\\])" "\\\\\\1" ignore "${ignore}")
+string(REPLACE "," "|" ignore "${ignore}")
+set(report "${objects}" "-instr-profile=${profiles}.profdata" "-ignore-filename-regex=^(${ignore})/")
 
 execute_process(
-  COMMAND "${llvm_profdata}" merge -sparse "${profiles}" -o "${profiles}/merged.profdata"
+  COMMAND "${llvm_profdata}" merge -sparse "${profiles}" -o "${profiles}.profdata"
   COMMAND_ERROR_IS_FATAL ANY
 )
 execute_process(COMMAND "${llvm_cov}" report ${report} COMMAND_ERROR_IS_FATAL ANY)

@@ -49,7 +49,7 @@ if(CMAKE_CXX_FLAGS MATCHES "-fcoverage-mapping")
     COMMAND
       "${CMAKE_COMMAND}" -D "llvm_cov=${LLVM_COV}" -D "llvm_profdata=${LLVM_PROFDATA}"
       -D "profiles=${PROJECT_BINARY_DIR}/profiles"
-      -D "ignore=${PROJECT_BINARY_DIR}/|${CMAKE_CURRENT_SOURCE_DIR}/"
+      -D "ignore=${PROJECT_BINARY_DIR},${CMAKE_CURRENT_SOURCE_DIR}"
       -D "objects=$<TARGET_FILE:template-cpp>,$<TARGET_FILE:template_cpp_tests>" -D floor=90 -P
       "${PROJECT_SOURCE_DIR}/cmake/coverage.cmake"
     VERBATIM
