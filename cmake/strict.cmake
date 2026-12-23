@@ -109,7 +109,7 @@ if(MSVC)
       /w14928
   )
   if(STRICT)
-    list(APPEND warnings /analyze /analyze:external-)
+    list(APPEND warnings /analyze /analyze:external- /wd6326)
   endif()
 else()
   set(warnings
