@@ -30,28 +30,9 @@ if(MSVC)
   )
 endif()
 
-if(CMAKE_CXX_FLAGS MATCHES "-fcoverage-mapping")
-  if(CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
-    execute_process(
-      COMMAND xcrun --find llvm-cov
-      OUTPUT_VARIABLE llvm_directory
-      OUTPUT_STRIP_TRAILING_WHITESPACE
-      COMMAND_ERROR_IS_FATAL ANY
-    )
-  else()
-    set(llvm_directory "${CMAKE_CXX_COMPILER}")
-  endif()
-  cmake_path(GET llvm_directory PARENT_PATH llvm_directory)
-  find_program(LLVM_COV llvm-cov HINTS "${llvm_directory}" NO_DEFAULT_PATH REQUIRED)
-  find_program(LLVM_PROFDATA llvm-profdata HINTS "${llvm_directory}" NO_DEFAULT_PATH REQUIRED)
-  add_custom_target(
-    coverage
-    COMMAND
-      "${CMAKE_COMMAND}" -D "llvm_cov=${LLVM_COV}" -D "llvm_profdata=${LLVM_PROFDATA}"
-      -D "profiles=${PROJECT_BINARY_DIR}/profiles"
-      -D "ignore=${PROJECT_BINARY_DIR},${CMAKE_CURRENT_SOURCE_DIR}"
-      -D "objects=$<TARGET_FILE:template-cpp>,$<TARGET_FILE:template_cpp_tests>" -D floor=90 -P
-      "${PROJECT_SOURCE_DIR}/cmake/coverage.cmake"
-    VERBATIM
-  )
-endif()
+include("${PROJECT_SOURCE_DIR}/cmake/coverage.cmake")
+add_coverage_target(
+  FLOOR 90
+  TARGETS template-cpp template_cpp_tests
+  IGNORE "${CMAKE_CURRENT_SOURCE_DIR}"
+)

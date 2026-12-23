@@ -9,4 +9,5 @@ CMakePresets.json
 CONTRIBUTING.md
 LICENSE
 Makefile
+cmake/coverage-report.cmake
 cmake/coverage.cmake
