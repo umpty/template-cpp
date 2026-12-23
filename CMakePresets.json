@@ -33,7 +33,9 @@
       "cacheVariables": {
         "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
         "CMAKE_CXX_FLAGS_INIT": "/MP /fsanitize=address",
-        "CMAKE_MSVC_RUNTIME_CHECKS": ""
+        "CMAKE_EXE_LINKER_FLAGS_DEBUG": "/DEBUG /INCREMENTAL:NO",
+        "CMAKE_MSVC_RUNTIME_CHECKS": "",
+        "CMAKE_SHARED_LINKER_FLAGS_DEBUG": "/DEBUG /INCREMENTAL:NO"
       }
     },
     {
