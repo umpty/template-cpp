@@ -4,15 +4,21 @@
 
 Starting point for umpty C++ projects.
 
-## Install
+## Install and update
+
+Linux and macOS:
 
 ```sh
-cmake --preset release
-cmake --build --preset release
-cmake --install build/release --prefix ~/.local
+curl -fsSL https://raw.githubusercontent.com/umpty/install/main/install.sh | sh -s -- template-cpp
 ```
 
-On Windows the preset is `release-msvc`.
+Windows:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/umpty/install/main/install.ps1))) -Name template-cpp
+```
+
+Run the same command again to update. With Homebrew: `brew install umpty/tap/template-cpp` and `brew upgrade`.
 
 ## Usage
 
