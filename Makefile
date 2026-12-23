@@ -22,6 +22,7 @@ osv_platform := windows_amd64.exe
 else ifeq ($(system),Darwin)
 export SDKROOT := $(shell xcrun --show-sdk-path)
 else
+export CC := $(llvm)/bin/clang
 export CXX := $(llvm)/bin/clang++
 endif
 
