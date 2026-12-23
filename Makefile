@@ -110,6 +110,9 @@ audit: $(osv)
 	cmake --preset $(dev)
 	cmake -D BUILD=build/$(dev) -D FORMAT=osv -D OUTPUT=build/$(dev)/osv-scanner.json -P cmake/inventory.cmake
 	test ! -f build/$(dev)/osv-scanner.json || $(osv) scan source $(if $(wildcard osv-scanner.toml),--config osv-scanner.toml) --lockfile osv-scanner:build/$(dev)/osv-scanner.json
+	cmake --preset $(release) -B build/sbom -D BUILD_TESTING=OFF
+	cmake -D BUILD=build/sbom -D FORMAT=licenses -D OUTPUT=build/sbom/licenses.tsv -P cmake/inventory.cmake
+	bash .github/licenses.sh < build/sbom/licenses.tsv
 
 lock:
 	@true
