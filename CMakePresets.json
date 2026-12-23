@@ -7,46 +7,89 @@
   },
   "configurePresets": [
     {
-      "name": "dev",
-      "generator": "Ninja",
+      "name": "base",
+      "hidden": true,
       "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "cmake/dependencies.cmake"
+      }
+    },
+    {
+      "name": "unix",
+      "hidden": true,
+      "inherits": "base",
+      "generator": "Ninja",
       "condition": {
         "type": "notEquals",
         "lhs": "${hostSystemName}",
         "rhs": "Windows"
-      },
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
-        "CMAKE_CXX_FLAGS_INIT": "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fprofile-instr-generate -fcoverage-mapping",
-        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
       }
     },
     {
-      "name": "dev-msvc",
-      "binaryDir": "${sourceDir}/build/${presetName}",
+      "name": "windows",
+      "hidden": true,
+      "inherits": "base",
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
         "rhs": "Windows"
-      },
+      }
+    },
+    {
+      "name": "debug",
+      "hidden": true,
+      "inherits": "unix",
       "cacheVariables": {
-        "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
-        "CMAKE_CXX_FLAGS_INIT": "/MP /fsanitize=address",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "STRICT": "ON"
+      }
+    },
+    {
+      "name": "dev",
+      "inherits": "debug",
+      "cacheVariables": {
+        "MEASURE_COVERAGE": "ON",
+        "SANITIZE": "address,undefined"
+      }
+    },
+    {
+      "name": "thread",
+      "inherits": "debug",
+      "cacheVariables": {
+        "SANITIZE": "thread"
+      }
+    },
+    {
+      "name": "realtime",
+      "inherits": "debug",
+      "cacheVariables": {
+        "SANITIZE": "realtime"
+      }
+    },
+    {
+      "name": "fuzz",
+      "inherits": "debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "SANITIZE": "address,undefined,fuzzer-no-link"
+      }
+    },
+    {
+      "name": "dev-msvc",
+      "inherits": "windows",
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS_INIT": "/MP",
         "CMAKE_EXE_LINKER_FLAGS_DEBUG": "/DEBUG /INCREMENTAL:NO",
         "CMAKE_MSVC_RUNTIME_CHECKS": "",
-        "CMAKE_SHARED_LINKER_FLAGS_DEBUG": "/DEBUG /INCREMENTAL:NO"
+        "CMAKE_SHARED_LINKER_FLAGS_DEBUG": "/DEBUG /INCREMENTAL:NO",
+        "SANITIZE": "address",
+        "STRICT": "ON"
       }
     },
     {
       "name": "release",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/${presetName}",
-      "condition": {
-        "type": "notEquals",
-        "lhs": "${hostSystemName}",
-        "rhs": "Windows"
-      },
+      "inherits": "unix",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON",
@@ -55,12 +98,7 @@
     },
     {
       "name": "release-msvc",
-      "binaryDir": "${sourceDir}/build/${presetName}",
-      "condition": {
-        "type": "equals",
-        "lhs": "${hostSystemName}",
-        "rhs": "Windows"
-      },
+      "inherits": "windows",
       "cacheVariables": {
         "CMAKE_CXX_FLAGS_INIT": "/MP",
         "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON",
@@ -72,6 +110,18 @@
     {
       "name": "dev",
       "configurePreset": "dev"
+    },
+    {
+      "name": "thread",
+      "configurePreset": "thread"
+    },
+    {
+      "name": "realtime",
+      "configurePreset": "realtime"
+    },
+    {
+      "name": "fuzz",
+      "configurePreset": "fuzz"
     },
     {
       "name": "dev-msvc",
@@ -90,51 +140,51 @@
   ],
   "testPresets": [
     {
+      "name": "base",
+      "hidden": true,
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
+      }
+    },
+    {
       "name": "dev",
+      "inherits": "base",
       "configurePreset": "dev",
       "environment": {
         "ASAN_OPTIONS": "detect_stack_use_after_return=1:strict_string_checks=1:check_initialization_order=1:strict_init_order=1",
         "LLVM_PROFILE_FILE": "${sourceDir}/build/dev/profiles/%m-%p.profraw",
         "UBSAN_OPTIONS": "print_stacktrace=1"
-      },
-      "output": {
-        "outputOnFailure": true
-      },
-      "execution": {
-        "noTestsAction": "error"
       }
+    },
+    {
+      "name": "thread",
+      "inherits": "base",
+      "configurePreset": "thread"
+    },
+    {
+      "name": "realtime",
+      "inherits": "base",
+      "configurePreset": "realtime"
     },
     {
       "name": "dev-msvc",
+      "inherits": "base",
       "configurePreset": "dev-msvc",
-      "configuration": "Debug",
-      "output": {
-        "outputOnFailure": true
-      },
-      "execution": {
-        "noTestsAction": "error"
-      }
+      "configuration": "Debug"
     },
     {
       "name": "release",
-      "configurePreset": "release",
-      "output": {
-        "outputOnFailure": true
-      },
-      "execution": {
-        "noTestsAction": "error"
-      }
+      "inherits": "base",
+      "configurePreset": "release"
     },
     {
       "name": "release-msvc",
+      "inherits": "base",
       "configurePreset": "release-msvc",
-      "configuration": "Release",
-      "output": {
-        "outputOnFailure": true
-      },
-      "execution": {
-        "noTestsAction": "error"
-      }
+      "configuration": "Release"
     }
   ]
 }

@@ -10,6 +10,14 @@ Checks: >-
   performance-*,
   portability-*,
   readability-*,
+  google-build-using-namespace,
+  google-default-arguments,
+  google-explicit-constructor,
+  google-global-names-in-headers,
+  google-runtime-operator,
+  hicpp-exception-baseclass,
+  hicpp-ignored-remove-result,
+  hicpp-multiway-paths-covered,
   -bugprone-easily-swappable-parameters,
   -modernize-use-trailing-return-type,
   -portability-avoid-pragma-once,
@@ -19,6 +27,7 @@ HeaderFilterRegex: ".*"
 FormatStyle: file
 CheckOptions:
   bugprone-exception-escape.CheckMain: false
+  readability-function-cognitive-complexity.IgnoreMacros: true
   readability-identifier-naming.NamespaceCase: lower_case
   readability-identifier-naming.ClassCase: CamelCase
   readability-identifier-naming.StructCase: CamelCase
@@ -28,6 +37,7 @@ CheckOptions:
   readability-identifier-naming.TypeAliasCase: CamelCase
   readability-identifier-naming.TemplateParameterCase: CamelCase
   readability-identifier-naming.FunctionCase: lower_case
+  readability-identifier-naming.FunctionIgnoredRegexp: LLVMFuzzer.*
   readability-identifier-naming.VariableCase: lower_case
   readability-identifier-naming.ParameterCase: lower_case
   readability-identifier-naming.MemberCase: lower_case

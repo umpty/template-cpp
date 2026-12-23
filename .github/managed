@@ -8,6 +8,9 @@
 CMakePresets.json
 LICENSE
 Makefile
-cmake/coverage-report.cmake
 cmake/coverage.cmake
+cmake/dependencies.cmake
+cmake/inventory.cmake
 cmake/strict.cmake
+cmake/testing.cmake
+tests/.clang-tidy

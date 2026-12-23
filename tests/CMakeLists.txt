@@ -1,28 +1,16 @@
-include(FetchContent)
-
-FetchContent_Declare(
-  googletest
-  GIT_REPOSITORY https://github.com/google/googletest.git
-  GIT_TAG 063de7e9578f82b369302001269680b4b1553359
-  SYSTEM
-  EXCLUDE_FROM_ALL
-)
-
-block()
-  set(CMAKE_COMPILE_WARNING_AS_ERROR OFF)
-  set(INSTALL_GTEST OFF)
-  FetchContent_MakeAvailable(googletest)
-endblock()
+include(../cmake/testing.cmake)
 
 add_executable(template_cpp_tests greet_test.cpp)
-target_link_libraries(template_cpp_tests PRIVATE template_cpp_core strict GTest::gtest_main)
+target_link_libraries(template_cpp_tests PRIVATE template_cpp_core GTest::gtest_main)
 
 add_test(NAME unit COMMAND template_cpp_tests)
 add_test(NAME exits_successfully COMMAND template-cpp)
 add_test(NAME prints_greeting COMMAND template-cpp)
 set_tests_properties(prints_greeting PROPERTIES PASS_REGULAR_EXPRESSION "^hello, world\r?\n$")
 
-add_coverage_target(
-  TARGETS template_cpp_core template-cpp template_cpp_tests
-  IGNORE "${CMAKE_CURRENT_SOURCE_DIR}"
-)
+if(NOT WIN32)
+  add_test(
+    NAME reports_failed_output
+    COMMAND sh -c "\"$1\" >&-; test $? -eq 1" sh $<TARGET_FILE:template-cpp>
+  )
+endif()

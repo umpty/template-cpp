@@ -1,23 +1,28 @@
 COVERAGE ?= 90
+FUZZ_SECONDS ?= 60
 
-.PHONY: check setup fmt lint test audit lock build
+.PHONY: check setup fmt lint test test-thread test-realtime fuzz audit lock build sbom
 
 llvm_version := 22
-llvm_packages := $(foreach package,clang clang-format clang-tidy llvm,$(package)-$(llvm_version)) libclang-rt-$(llvm_version)-dev
+llvm_packages := $(foreach package,clang clang-format clang-tidy lld llvm,$(package)-$(llvm_version)) $(foreach package,libclang-rt libc++ libc++abi,$(package)-$(llvm_version)-dev)
+packages = $(if $(LLVM_ROOT),,$(llvm_packages)) $(PACKAGES)
 llvm := $(firstword $(wildcard $(LLVM_ROOT) /usr/lib/llvm-$(llvm_version) /opt/homebrew/opt/llvm@$(llvm_version) /usr/local/opt/llvm@$(llvm_version)))
 
-osv_version := 2.8.1
+osv_version := 2.7.1
 osv_platform := $(shell uname -sm | tr 'A-Z ' 'a-z_' | sed 's/x86_64/amd64/; s/aarch64/arm64/')
-osv_sha256_darwin_amd64 := a4c9f489224ef5e0696fb7bb4d85bacdf24b668107af0c072f91298d68662c45
-osv_sha256_darwin_arm64 := 93c32a5854767fe0d99a5065ee082d9d9f62a20499b3dae2d0d7d21e62d84fe5
-osv_sha256_linux_amd64 := 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
-osv_sha256_linux_arm64 := 883a9bd165b837e92a745ec87d7a307d663420009f553d1a78415a399a7d63fc
-osv_sha256_windows_amd64.exe := aa70d283726977941ff7a0f227601f763b359b68d81f24e8514e7fe7b90809af
+osv_sha256_darwin_amd64 := b8420d5485ba792626315f1bf9a5a2046e971d38eea75bf9090c38852dbc3b1b
+osv_sha256_darwin_arm64 := b22c02877a811c8f78956e8643efa554932b7378f590d13f8e97d4e9448a29f3
+osv_sha256_linux_amd64 := fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
+osv_sha256_linux_arm64 := 983d22fbad9724514e3fcc6acc83b5fa64c5ffa6b0d9f510028f22c1b223ff81
+osv_sha256_windows_amd64.exe := 7121dcf420aefbbf89a7f0050c4d3094e079ff93afd334dfc96f16b02ec85800
 
 system := $(if $(filter Windows_NT,$(OS)),Windows,$(shell uname -s))
-sources := $(shell git ls-files --cached --others --exclude-standard '*.cpp' '*.hpp')
+sources := $(wildcard $(shell git ls-files --cached --others --exclude-standard $(foreach extension,c cc cpp cppm cxx h hh hpp hxx ixx m mm,'*.$(extension)')))
+headers := $(filter %.h %.hh %.hpp %.hxx,$(sources))
+sudo := $(if $(shell command -v sudo),sudo)
 dev := dev
 release := release
+llvm_tools := $(llvm)/bin
 
 ifeq ($(system),Windows)
 dev := dev-msvc
@@ -25,9 +30,15 @@ release := release-msvc
 osv_platform := windows_amd64.exe
 else ifeq ($(system),Darwin)
 export SDKROOT := $(shell xcrun --show-sdk-path)
+llvm_tools := $(shell dirname "$$(xcrun --find llvm-cov)")
+test-realtime fuzz: export CC := $(llvm)/bin/clang
+test-realtime fuzz: export CXX := $(llvm)/bin/clang++
 else
 export CC := $(llvm)/bin/clang
 export CXX := $(llvm)/bin/clang++
+export CXXFLAGS := -stdlib=libc++
+export LDFLAGS := -fuse-ld=lld
+build: export LDFLAGS := -fuse-ld=lld -static-libstdc++ -static-libgcc
 endif
 
 osv := build/tools/osv-scanner_$(osv_version)_$(osv_platform)
@@ -38,7 +49,7 @@ setup: $(osv)
 ifeq ($(system),Darwin)
 	brew list llvm@$(llvm_version) > /dev/null 2>&1 || brew install llvm@$(llvm_version)
 else ifeq ($(system),Linux)
-	test -n "$(LLVM_ROOT)" || dpkg --status $(llvm_packages) > /dev/null 2>&1 || { sudo apt-get update && sudo apt-get install --yes --no-install-recommends $(llvm_packages); }
+	test -z "$(strip $(packages))" || dpkg --status $(packages) > /dev/null 2>&1 || { $(sudo) apt-get update && $(sudo) apt-get install --yes --no-install-recommends $(packages); }
 endif
 
 $(osv):
@@ -55,10 +66,12 @@ lint:
 ifneq ($(system),Windows)
 	$(llvm)/bin/clang-format --dry-run --Werror $(sources)
 endif
+	! grep -nE 'NOLINT' $(sources) | grep -vE 'NOLINT(NEXTLINE|BEGIN|END)?\([a-z][a-zA-Z0-9.,-]*\): .'
 	cmake --preset $(dev)
 	cmake --build --preset $(dev)
 ifneq ($(system),Windows)
-	$(llvm)/bin/run-clang-tidy -clang-tidy-binary $(llvm)/bin/clang-tidy -quiet -p build/$(dev) $(filter %.cpp,$(sources))
+	$(llvm)/bin/run-clang-tidy -clang-tidy-binary $(llvm)/bin/clang-tidy -quiet -p build/$(dev) $(filter-out $(headers),$(sources))
+	$(if $(headers),printf '%s\n' $(headers) | xargs -P 8 -I {} $(llvm)/bin/clang-tidy -quiet -p build/$(dev) {})
 endif
 
 test:
@@ -67,15 +80,32 @@ test:
 	cmake -E rm -rf build/$(dev)/profiles
 	ctest --preset $(dev)
 ifneq ($(system),Windows)
-	COVERAGE=$(COVERAGE) cmake --build --preset $(dev) --target coverage
+	cmake -D LLVM_COV=$(llvm_tools)/llvm-cov -D LLVM_PROFDATA=$(llvm_tools)/llvm-profdata -D BUILD=build/$(dev) -D FLOOR=$(COVERAGE) -P cmake/coverage.cmake
 endif
+
+test-thread:
+	cmake --preset thread
+	cmake --build --preset thread
+	ctest --preset thread
+
+test-realtime:
+	cmake --preset realtime
+	cmake --build --preset realtime
+	ctest --preset realtime
+
+fuzz:
+	cmake --preset fuzz
+	cmake --build --preset fuzz
+	test -d build/fuzz/fuzzers
+	set -e; for target in build/fuzz/fuzzers/*; do \
+		mkdir -p "build/fuzz/corpus/$${target##*/}"; \
+		"$$target" -max_total_time=$(FUZZ_SECONDS) -artifact_prefix=build/fuzz/ "build/fuzz/corpus/$${target##*/}" $$(find fuzz -type d -path "*/$${target##*/}"); \
+	done
 
 audit: $(osv)
 	cmake --preset $(dev)
-	for repository in build/$(dev)/_deps/*-src/.git; do \
-		printf '{"package":{"name":"%s","commit":"%s"}}\n' "$$(git --git-dir "$$repository" remote get-url origin)" "$$(git --git-dir "$$repository" rev-parse HEAD)"; \
-	done | paste -sd, - | sed 's/.*/{"results":[{"packages":[&]}]}/' > build/$(dev)/osv-scanner.json
-	$(osv) scan source --lockfile osv-scanner:build/$(dev)/osv-scanner.json
+	cmake -D BUILD=build/$(dev) -D FORMAT=osv -D OUTPUT=build/$(dev)/osv-scanner.json -P cmake/inventory.cmake
+	test ! -f build/$(dev)/osv-scanner.json || $(osv) scan source $(if $(wildcard osv-scanner.toml),--config osv-scanner.toml) --lockfile osv-scanner:build/$(dev)/osv-scanner.json
 
 lock:
 	@true
@@ -86,5 +116,10 @@ build:
 	ctest --preset $(release)
 	cmake -E rm -rf dist
 	cmake --install build/$(release) --config Release --prefix dist --strip
+	test ! -d dist/bin || { mv dist/bin/* dist/ && rmdir dist/bin; }
+
+sbom:
+	cmake --preset $(release) -B build/sbom -D BUILD_TESTING=OFF
+	cmake -D BUILD=build/sbom -D FORMAT=cyclonedx -D OUTPUT=dist -P cmake/inventory.cmake
 
 -include project.mk

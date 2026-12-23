@@ -1,33 +1,43 @@
-function(add_coverage_target)
-  cmake_parse_arguments(PARSE_ARGV 0 coverage "" "" "TARGETS;IGNORE")
-  if(NOT CMAKE_CXX_FLAGS MATCHES "-fcoverage-mapping")
-    return()
-  endif()
+cmake_minimum_required(VERSION 4.2)
 
-  if(CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
-    execute_process(
-      COMMAND xcrun --find llvm-cov
-      OUTPUT_VARIABLE llvm_directory
-      OUTPUT_STRIP_TRAILING_WHITESPACE
-      COMMAND_ERROR_IS_FATAL ANY
-    )
-  else()
-    set(llvm_directory "${CMAKE_CXX_COMPILER}")
+foreach(name IN ITEMS LLVM_COV LLVM_PROFDATA BUILD FLOOR)
+  if(NOT ${name})
+    message(FATAL_ERROR "${name} is not set")
   endif()
-  cmake_path(GET llvm_directory PARENT_PATH llvm_directory)
-  find_program(LLVM_COV llvm-cov HINTS "${llvm_directory}" NO_DEFAULT_PATH REQUIRED)
-  find_program(LLVM_PROFDATA llvm-profdata HINTS "${llvm_directory}" NO_DEFAULT_PATH REQUIRED)
+endforeach()
 
-  list(TRANSFORM coverage_TARGETS REPLACE "(.+)" "$<TARGET_FILE:\\1>" OUTPUT_VARIABLE objects)
-  list(JOIN objects "," objects)
-  list(JOIN coverage_IGNORE "," ignore)
-  add_custom_target(
-    coverage
-    COMMAND
-      "${CMAKE_COMMAND}" -D "llvm_cov=${LLVM_COV}" -D "llvm_profdata=${LLVM_PROFDATA}"
-      -D "profiles=${PROJECT_BINARY_DIR}/profiles" -D "objects=${objects}"
-      -D "ignore=${PROJECT_BINARY_DIR},${ignore}" -P
-      "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/coverage-report.cmake"
-    VERBATIM
-  )
-endfunction()
+cmake_path(ABSOLUTE_PATH BUILD NORMALIZE)
+file(STRINGS "${BUILD}/CMakeCache.txt" source REGEX "^CMAKE_HOME_DIRECTORY:INTERNAL=")
+string(REGEX REPLACE "^[^=]*=" "" source "${source}")
+
+file(STRINGS "${BUILD}/coverage-objects.txt" objects)
+list(TRANSFORM objects REPLACE "(.+)" "\"-object=\\1\"" OUTPUT_VARIABLE arguments)
+list(JOIN arguments "\n" arguments)
+file(WRITE "${BUILD}/coverage-arguments.txt" "${arguments}\n")
+set(profile "${BUILD}/profiles.profdata")
+string(REGEX REPLACE "([][+.*()^$?|{}\\\\])" "\\\\\\1" build_pattern "${BUILD}")
+string(REGEX REPLACE "([][+.*()^$?|{}\\\\])" "\\\\\\1" source_pattern "${source}")
+set(report
+    "@${BUILD}/coverage-arguments.txt" "-instr-profile=${profile}"
+    "-ignore-filename-regex=^(${build_pattern}/|${source_pattern}/(.*/)?(tests|fuzz|benchmarks)/)"
+)
+
+execute_process(
+  COMMAND "${LLVM_PROFDATA}" merge -sparse "${BUILD}/profiles" -o "${profile}"
+  COMMAND_ERROR_IS_FATAL ANY
+)
+execute_process(COMMAND "${LLVM_COV}" report ${report} COMMAND_ERROR_IS_FATAL ANY)
+execute_process(
+  COMMAND "${LLVM_COV}" export -summary-only ${report}
+  OUTPUT_VARIABLE summary
+  COMMAND_ERROR_IS_FATAL ANY
+)
+
+string(JSON count GET "${summary}" data 0 totals lines count)
+string(JSON percent GET "${summary}" data 0 totals lines percent)
+if(count EQUAL 0)
+  message(FATAL_ERROR "no line of the project was measured")
+endif()
+if(percent LESS FLOOR)
+  message(FATAL_ERROR "line coverage is ${percent} percent, the floor is ${FLOOR} percent")
+endif()

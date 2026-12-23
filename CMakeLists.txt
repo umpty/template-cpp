@@ -10,21 +10,18 @@ project(
   LANGUAGES CXX
 )
 
-set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
-
-option(BUILD_TESTING "Build the tests" ON)
+option(BUILD_TESTING "Build the tests" ${PROJECT_IS_TOP_LEVEL})
 
 include(cmake/strict.cmake)
-include(cmake/coverage.cmake)
 
 add_library(template_cpp_core src/greet.cpp)
-target_include_directories(template_cpp_core PUBLIC include)
-target_link_libraries(template_cpp_core PRIVATE strict)
+target_sources(
+  template_cpp_core
+  PUBLIC FILE_SET HEADERS BASE_DIRS include FILES include/template_cpp/greet.hpp
+)
 
 add_executable(template-cpp src/main.cpp)
-target_link_libraries(template-cpp PRIVATE template_cpp_core strict)
+target_link_libraries(template-cpp PRIVATE template_cpp_core)
 install(TARGETS template-cpp)
 
 if(BUILD_TESTING)
