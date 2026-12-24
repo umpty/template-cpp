@@ -6,6 +6,12 @@
 .github/licenses.jq
 .github/licenses.sh
 .github/managed
+.github/notices.sh
+.github/notices/gcc.txt
+.github/notices/glibc.txt
+.github/notices/llvm.txt
+.github/notices/msvc.txt
+.github/runtime.sh
 .github/workflows/ci.yml
 .github/workflows/release.yml
 .github/workflows/tag.yml

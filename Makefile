@@ -1,7 +1,7 @@
 COVERAGE ?= 90
 FUZZ_SECONDS ?= 60
 
-.PHONY: check setup fmt lint test test-thread test-realtime fuzz audit lock build sbom
+.PHONY: check setup fmt lint test test-thread test-realtime fuzz audit lock build sbom licenses notices
 
 llvm_version := 22
 llvm_packages := $(foreach package,clang clang-format clang-tidy lld llvm,$(package)-$(llvm_version)) $(foreach package,libclang-rt libc++ libc++abi,$(package)-$(llvm_version)-dev)
@@ -110,9 +110,13 @@ audit: $(osv)
 	cmake --preset $(dev)
 	cmake -D BUILD=build/$(dev) -D FORMAT=osv -D OUTPUT=build/$(dev)/osv-scanner.json -P cmake/inventory.cmake
 	test ! -f build/$(dev)/osv-scanner.json || $(osv) scan source $(if $(wildcard osv-scanner.toml),--config osv-scanner.toml) --lockfile osv-scanner:build/$(dev)/osv-scanner.json
+	$(MAKE) licenses
+	bash .github/notices.sh build/sbom/NOTICES < build/sbom/shipped.tsv
+
+licenses:
 	cmake --preset $(release) -B build/sbom -D BUILD_TESTING=OFF
 	cmake -D BUILD=build/sbom -D FORMAT=licenses -D OUTPUT=build/sbom/licenses.tsv -P cmake/inventory.cmake
-	bash .github/licenses.sh < build/sbom/licenses.tsv
+	bash .github/licenses.sh build/sbom/shipped.tsv < build/sbom/licenses.tsv
 
 lock:
 	@true
@@ -128,5 +132,18 @@ build:
 sbom:
 	cmake --preset $(release) -B build/sbom -D BUILD_TESTING=OFF
 	cmake -D BUILD=build/sbom -D FORMAT=cyclonedx -D OUTPUT=dist -P cmake/inventory.cmake
+
+notices: licenses
+ifeq ($(system),Windows)
+	find dist -name '*.exe' -o -name '*.dll' 2> /dev/null > build/sbom/programs || true
+	test ! -s build/sbom/programs && : > build/sbom/runtime.tsv || printf 'msvc\t-\tLicenseRef-Microsoft-Visual-Studio\t-\t\n' > build/sbom/runtime.tsv
+else
+	for map in build/$(release)/maps/*; do \
+		test -z "$$(find dist -type f -name "$${map##*/}" 2> /dev/null)" || echo "$$map"; \
+	done > build/sbom/programs
+	tr '\n' '\0' < build/sbom/programs | xargs -0 bash .github/runtime.sh > build/sbom/runtime.tsv
+endif
+	test -s build/sbom/programs || : > build/sbom/shipped.tsv
+	cat build/sbom/shipped.tsv build/sbom/runtime.tsv | bash .github/notices.sh NOTICES
 
 -include project.mk

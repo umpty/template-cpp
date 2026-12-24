@@ -41,6 +41,7 @@ function(add_component name url directory)
     set(purl "pkg:generic/${name}@${commit}?vcs_url=git%2B${location}%40${commit}")
   endif()
 
+  set(component_version "${version}")
   quote(name "${name}")
   quote(url "${url}")
   quote(version "${version}")
@@ -49,7 +50,7 @@ function(add_component name url directory)
     set(entry "{\"package\":{\"name\":${url},\"commit\":\"${commit}\"}}")
   elseif(FORMAT STREQUAL "licenses")
     string(REGEX REPLACE "^\"|\"$" "" url "${url}")
-    set(entry "${url}\t${directory}")
+    set(entry "${url}\t${directory}\t${component_version}")
   else()
     set(entry
         "{\"type\":\"library\",\"bom-ref\":${purl},\"name\":${name},\"version\":${version},\"purl\":${purl},\"externalReferences\":[{\"type\":\"vcs\",\"url\":${url}}]}"
