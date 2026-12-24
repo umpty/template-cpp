@@ -27,6 +27,7 @@ HeaderFilterRegex: ".*"
 FormatStyle: file
 CheckOptions:
   bugprone-exception-escape.CheckMain: false
+  bugprone-suspicious-stringview-data-usage.AllowedCallees: "std::from_chars;from_chars"
   readability-function-cognitive-complexity.IgnoreMacros: true
   readability-identifier-naming.NamespaceCase: lower_case
   readability-identifier-naming.ClassCase: CamelCase

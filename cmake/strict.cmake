@@ -260,6 +260,7 @@ function(finish_project)
     list(REMOVE_DUPLICATES targets)
   endif()
 
+  file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/maps")
   set(kind library)
   set(objects)
   foreach(target IN LISTS targets)
@@ -269,6 +270,12 @@ function(finish_project)
     endif()
     if(type MATCHES "^(UTILITY|INTERFACE_LIBRARY)$")
       continue()
+    endif()
+    if(NOT STRICT AND NOT MSVC AND type MATCHES "^(EXECUTABLE|SHARED_LIBRARY|MODULE_LIBRARY)$")
+      target_link_options(
+        ${target} PRIVATE
+        "LINKER:$<IF:$<PLATFORM_ID:Darwin>,-map$<COMMA>,-Map=>${PROJECT_BINARY_DIR}/maps/$<TARGET_FILE_NAME:${target}>"
+      )
     endif()
     target_compile_options(${target} PRIVATE ${STRICT_WARNINGS})
     set_target_properties(${target} PROPERTIES COMPILE_WARNING_AS_ERROR ${STRICT})
