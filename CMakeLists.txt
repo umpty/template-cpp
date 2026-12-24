@@ -4,7 +4,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET 15.0 CACHE STRING "Oldest macOS the binaries run
 
 project(
   template-cpp
-  VERSION 0.1.0
+  VERSION 0.1.1
   DESCRIPTION "Starting point for umpty C++ projects"
   HOMEPAGE_URL "https://github.com/umpty/template-cpp"
   LANGUAGES CXX
