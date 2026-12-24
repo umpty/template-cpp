@@ -19,6 +19,7 @@ Checks: >-
   hicpp-ignored-remove-result,
   hicpp-multiway-paths-covered,
   -bugprone-easily-swappable-parameters,
+  -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
   -modernize-use-trailing-return-type,
   -portability-avoid-pragma-once,
   -readability-identifier-length
@@ -28,6 +29,7 @@ FormatStyle: file
 CheckOptions:
   bugprone-exception-escape.CheckMain: false
   bugprone-suspicious-stringview-data-usage.AllowedCallees: "std::from_chars;from_chars"
+  misc-include-cleaner.IgnoreHeaders: "/include/(fmt|nlohmann|spdlog)/.*"
   readability-function-cognitive-complexity.IgnoreMacros: true
   readability-identifier-naming.NamespaceCase: lower_case
   readability-identifier-naming.ClassCase: CamelCase
