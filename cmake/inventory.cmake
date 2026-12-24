@@ -87,7 +87,7 @@ endforeach()
 file(GLOB fetched "${BUILD}/_deps/*-src")
 foreach(directory IN LISTS fetched)
   if(NOT directory IN_LIST recorded)
-    message(FATAL_ERROR "${directory} was not fetched through FetchContent_MakeAvailable")
+    message(FATAL_ERROR "${directory} was not fetched through FetchContent_MakeAvailable. If the project no longer uses it, delete the directory")
   endif()
 endforeach()
 
