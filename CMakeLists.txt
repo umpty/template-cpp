@@ -22,6 +22,7 @@ target_sources(
 
 add_executable(template-cpp src/main.cpp)
 target_link_libraries(template-cpp PRIVATE template_cpp_core)
+target_compile_definitions(template-cpp PRIVATE PROGRAM_VERSION="${PROJECT_VERSION}")
 install(TARGETS template-cpp)
 
 if(BUILD_TESTING)
