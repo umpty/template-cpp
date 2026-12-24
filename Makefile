@@ -134,6 +134,7 @@ sbom:
 	cmake -D BUILD=build/sbom -D FORMAT=cyclonedx -D OUTPUT=dist -P cmake/inventory.cmake
 
 notices: licenses
+	@test -d build/$(release)$(if $(filter Windows,$(system)),,/maps) || { echo "run make build first" >&2; exit 1; }
 ifeq ($(system),Windows)
 	find dist -name '*.exe' -o -name '*.dll' 2> /dev/null > build/sbom/programs || true
 	test ! -s build/sbom/programs && : > build/sbom/runtime.tsv || printf 'msvc\t-\tLicenseRef-Microsoft-Visual-Studio\t-\t\n' > build/sbom/runtime.tsv
