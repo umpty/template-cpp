@@ -8,13 +8,13 @@ llvm_packages := $(foreach package,clang clang-format clang-tidy lld llvm,$(pack
 packages = $(if $(LLVM_ROOT),,$(llvm_packages)) $(PACKAGES)
 llvm := $(firstword $(wildcard $(LLVM_ROOT) /usr/lib/llvm-$(llvm_version) /opt/homebrew/opt/llvm@$(llvm_version) /usr/local/opt/llvm@$(llvm_version)))
 
-osv_version := 2.7.1
+osv_version := 2.8.0
 osv_platform := $(shell uname -sm | tr 'A-Z ' 'a-z_' | sed 's/x86_64/amd64/; s/aarch64/arm64/')
-osv_sha256_darwin_amd64 := b8420d5485ba792626315f1bf9a5a2046e971d38eea75bf9090c38852dbc3b1b
-osv_sha256_darwin_arm64 := b22c02877a811c8f78956e8643efa554932b7378f590d13f8e97d4e9448a29f3
-osv_sha256_linux_amd64 := fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
-osv_sha256_linux_arm64 := 983d22fbad9724514e3fcc6acc83b5fa64c5ffa6b0d9f510028f22c1b223ff81
-osv_sha256_windows_amd64.exe := 7121dcf420aefbbf89a7f0050c4d3094e079ff93afd334dfc96f16b02ec85800
+osv_sha256_darwin_amd64 := 50661472be93586c427e9bcb285663570e1498f1fa6524e3de539cf6fe23b784
+osv_sha256_darwin_arm64 := 43dae2cfd45e3ccddeef50218a098a89b35e6f72aad500b94095cea58fad3ee8
+osv_sha256_linux_amd64 := 8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494
+osv_sha256_linux_arm64 := ec0fa80a543d7d932b9dbc2e8dab5ccf683a10ca236dde51070509bb04a43f63
+osv_sha256_windows_amd64.exe := ab2fb619a98d3288f99d275e4076054abf70d0acdc79b27a88c083533d2aed47
 
 system := $(if $(filter Windows_NT,$(OS)),Windows,$(shell uname -s))
 sources := $(wildcard $(shell git ls-files --cached --others --exclude-standard $(foreach extension,c cc cpp cppm cxx h hh hpp hxx ixx m mm,'*.$(extension)')))
