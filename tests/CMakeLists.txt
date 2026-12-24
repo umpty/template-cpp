@@ -16,6 +16,8 @@ endfunction()
 expect(greets_name "^hello, umpty\r?\n$" umpty)
 expect(prints_version "^${PROJECT_VERSION}\r?\n$" --version)
 expect(prints_help "^usage: " --help)
+expect(ends_options "^hello, -x\r?\n$" -- -x)
+expect(helps_whatever_follows "^usage: " --help extra)
 expect(refuses_option "unexpected argument --nope" --nope)
 expect(refuses_argument "unexpected argument two" one two)
 
